@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wine Model Performance Dashboard</title>
+  <style>
+    :root {
+      --bg: #f4efe8;
+      --panel: rgba(255, 252, 247, 0.82);
+      --panel-strong: #fffaf3;
+      --ink: #1f2937;
+      --muted: #5f6b7a;
+      --line: rgba(110, 95, 80, 0.16);
+      --brand: #c65d3b;
+      --brand-soft: #f0c4a3;
+      --accent: #1f6f78;
+      --accent-soft: #c9e5e4;
+      --success: #2e7d5b;
+      --shadow: 0 18px 50px rgba(62, 39, 22, 0.12);
+      --radius: 24px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Pretendard", "Noto Sans KR", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(198, 93, 59, 0.18), transparent 28%),
+        radial-gradient(circle at top right, rgba(31, 111, 120, 0.18), transparent 24%),
+        linear-gradient(180deg, #f8f3ec 0%, #efe7dc 100%);
+    }
+
+    .page {
+      width: min(1280px, calc(100% - 32px));
+      margin: 24px auto 40px;
+    }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 34px;
+      border-radius: 32px;
+      background:
+        linear-gradient(140deg, rgba(255,255,255,0.86), rgba(255,247,237,0.94)),
+        linear-gradient(135deg, rgba(198, 93, 59, 0.12), rgba(31, 111, 120, 0.12));
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(255,255,255,0.7);
+      display: grid;
+      grid-template-columns: 1.5fr 1fr;
+      gap: 24px;
+    }
+
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: auto -60px -60px auto;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(198, 93, 59, 0.2), transparent 70%);
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: rgba(198, 93, 59, 0.1);
+      color: var(--brand);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, p { margin: 0; }
+
+    .hero h1 {
+      margin-top: 16px;
+      font-size: clamp(32px, 4vw, 54px);
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+    }
+
+    .hero p {
+      margin-top: 16px;
+      max-width: 760px;
+      font-size: 16px;
+      line-height: 1.75;
+      color: var(--muted);
+    }
+
+    .hero-stats {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+    }
+
+    .hero-stat {
+      padding: 18px 20px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.66);
+      border: 1px solid rgba(255,255,255,0.85);
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-stat .label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .hero-stat .value {
+      margin-top: 10px;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(12, 1fr);
+      gap: 18px;
+      margin-top: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid rgba(255,255,255,0.78);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 24px;
+      backdrop-filter: blur(10px);
+    }
+
+    .span-4 { grid-column: span 4; }
+    .span-5 { grid-column: span 5; }
+    .span-6 { grid-column: span 6; }
+    .span-7 { grid-column: span 7; }
+    .span-8 { grid-column: span 8; }
+    .span-12 { grid-column: span 12; }
+
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .section-title h2 {
+      font-size: 22px;
+      letter-spacing: -0.03em;
+    }
+
+    .section-title .hint {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .metric-list {
+      display: grid;
+      gap: 14px;
+    }
+
+    .metric {
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,0.62);
+      border: 1px solid var(--line);
+    }
+
+    .metric .name {
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .metric .figure {
+      margin-top: 8px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+    }
+
+    .metric .sub {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .overview-item {
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--panel-strong);
+      border: 1px solid var(--line);
+    }
+
+    .overview-item .k {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .overview-item .v {
+      margin-top: 8px;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.3;
+    }
+
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .pill {
+      padding: 10px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      background: rgba(31, 111, 120, 0.1);
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 18px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.74);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 540px;
+    }
+
+    th, td {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th {
+      background: rgba(240, 196, 163, 0.24);
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .insight {
+      display: grid;
+      gap: 14px;
+    }
+
+    .insight p {
+      line-height: 1.8;
+      color: #324152;
+    }
+
+    .chart-shell {
+      padding: 18px;
+      border-radius: 20px;
+      background: rgba(255,255,255,0.72);
+      border: 1px solid var(--line);
+      min-height: 350px;
+    }
+
+    .chart-shell svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .legend span {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .legend i {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .footer {
+      margin-top: 18px;
+      padding: 18px 22px;
+      color: var(--muted);
+      font-size: 13px;
+      text-align: center;
+    }
+
+    @media (max-width: 1024px) {
+      .hero { grid-template-columns: 1fr; }
+      .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: min(100% - 20px, 1280px);
+        margin-top: 10px;
+      }
+
+      .hero, .card { padding: 20px; border-radius: 24px; }
+      .overview-grid { grid-template-columns: 1fr; }
+      .hero-stat .value, .metric .figure { font-size: 24px; }
+      th, td { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="hero">
+      <div>
+        <div class="eyebrow">ML Performance Dashboard</div>
+        <h1>Wine 분류 모델 발표용 성능 대시보드</h1>
+        <p id="hero-summary"></p>
+        <div class="pill-row">
+          <div class="pill" id="dataset-pill"></div>
+          <div class="pill" id="model-pill"></div>
+          <div class="pill" id="feature-pill"></div>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hero-stat">
+          <div class="label">Cross Validation Mean Accuracy</div>
+          <div class="value" id="cv-mean-stat"></div>
+        </div>
+        <div class="hero-stat">
+          <div class="label">Test Accuracy</div>
+          <div class="value" id="test-acc-stat"></div>
+        </div>
+        <div class="hero-stat">
+          <div class="label">Generalization Gap</div>
+          <div class="value" id="gap-stat"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="card span-5">
+        <div class="section-title">
+          <h2>모델 개요</h2>
+          <span class="hint">results.json 기반 요약</span>
+        </div>
+        <div class="overview-grid">
+          <div class="overview-item">
+            <div class="k">데이터셋</div>
+            <div class="v" id="dataset-name"></div>
+          </div>
+          <div class="overview-item">
+            <div class="k">모델</div>
+            <div class="v" id="model-name"></div>
+          </div>
+          <div class="overview-item">
+            <div class="k">전체 샘플 수</div>
+            <div class="v" id="sample-count"></div>
+          </div>
+          <div class="overview-item">
+            <div class="k">Feature 수</div>
+            <div class="v" id="feature-count"></div>
+          </div>
+        </div>
+        <div class="pill-row" id="class-pills"></div>
+      </section>
+
+      <section class="card span-7">
+        <div class="section-title">
+          <h2>데이터 분할 및 검증</h2>
+          <span class="hint">학습/평가 구간 비교</span>
+        </div>
+        <div class="metric-list">
+          <div class="metric">
+            <div class="name">Train / Test Split</div>
+            <div class="figure" id="split-figure"></div>
+            <div class="sub" id="split-sub"></div>
+          </div>
+          <div class="metric">
+            <div class="name">교차검증 결과</div>
+            <div class="figure" id="cv-figure"></div>
+            <div class="sub" id="cv-sub"></div>
+          </div>
+          <div class="metric">
+            <div class="name">테스트 결과</div>
+            <div class="figure" id="test-figure"></div>
+            <div class="sub" id="test-sub"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card span-7">
+        <div class="section-title">
+          <h2>클래스별 성능 비교</h2>
+          <span class="hint">precision / recall / f1-score</span>
+        </div>
+        <div class="chart-shell">
+          <div id="bar-chart"></div>
+        </div>
+        <div class="legend">
+          <span><i style="background:#c65d3b"></i>Precision</span>
+          <span><i style="background:#1f6f78"></i>Recall</span>
+          <span><i style="background:#2e7d5b"></i>F1-score</span>
+        </div>
+      </section>
+
+      <section class="card span-5">
+        <div class="section-title">
+          <h2>Confusion Matrix</h2>
+          <span class="hint">테스트 데이터 기준</span>
+        </div>
+        <div class="chart-shell">
+          <div id="matrix-chart"></div>
+        </div>
+      </section>
+
+      <section class="card span-8">
+        <div class="section-title">
+          <h2>테스트 Classification Report</h2>
+          <span class="hint">클래스별 정밀도 요약</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Class</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1-score</th>
+                <th>Support</th>
+              </tr>
+            </thead>
+            <tbody id="report-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card span-4">
+        <div class="section-title">
+          <h2>핵심 해석</h2>
+          <span class="hint">발표용 요약 문장</span>
+        </div>
+        <div class="insight" id="insight-list"></div>
+      </section>
+    </div>
+
+    <div class="footer">
+      Generated from <strong>results.json</strong> for presentation use. All metrics shown in this page are embedded from the latest available result file.
+    </div>
+  </div>
+
+  <script>
+    const results = {
+      "dataset": "Wine",
+      "model_name": "LogisticRegression + StandardScaler",
+      "random_state": 42,
+      "n_samples_total": 178,
+      "n_features": 13,
+      "feature_names": [
+        "alcohol",
+        "malic_acid",
+        "ash",
+        "alcalinity_of_ash",
+        "magnesium",
+        "total_phenols",
+        "flavanoids",
+        "nonflavanoid_phenols",
+        "proanthocyanins",
+        "color_intensity",
+        "hue",
+        "od280/od315_of_diluted_wines",
+        "proline"
+      ],
+      "class_names": [
+        "class_0",
+        "class_1",
+        "class_2"
+      ],
+      "train_size": 142,
+      "test_size": 36,
+      "cross_validation": {
+        "strategy": "RepeatedStratifiedKFold",
+        "n_splits": 5,
+        "n_repeats": 5,
+        "scoring": "accuracy",
+        "scores": [
+          0.9310344827586207, 1.0, 1.0, 1.0, 0.9642857142857143,
+          1.0, 1.0, 0.9642857142857143, 1.0, 0.9642857142857143,
+          0.9655172413793104, 0.9655172413793104, 1.0, 0.9642857142857143, 1.0,
+          1.0, 0.9310344827586207, 1.0, 0.9642857142857143, 1.0,
+          1.0, 1.0, 0.9642857142857143, 0.9642857142857143, 1.0
+        ],
+        "mean_accuracy": 0.9817241379310346,
+        "std_accuracy": 0.022332934863472452
+      },
+      "oof_evaluation": {
+        "strategy": "StratifiedKFold",
+        "n_splits": 5,
+        "classification_report": {
+          "class_0": {"precision": 0.9591836734693877, "recall": 1.0, "f1-score": 0.9791666666666666, "support": 47.0},
+          "class_1": {"precision": 1.0, "recall": 0.9473684210526315, "f1-score": 0.972972972972973, "support": 57.0},
+          "class_2": {"precision": 0.9743589743589743, "recall": 1.0, "f1-score": 0.987012987012987, "support": 38.0},
+          "accuracy": 0.9788732394366197,
+          "macro avg": {"precision": 0.9778475492761207, "recall": 0.9824561403508771, "f1-score": 0.9797175422175423, "support": 142.0},
+          "weighted avg": {"precision": 0.9796286878781849, "recall": 0.9788732394366197, "f1-score": 0.9787801852062417, "support": 142.0}
+        },
+        "confusion_matrix": [[47, 0, 0], [2, 54, 1], [0, 0, 38]]
+      },
+      "test_evaluation": {
+        "accuracy": 0.9722222222222222,
+        "classification_report": {
+          "class_0": {"precision": 1.0, "recall": 1.0, "f1-score": 1.0, "support": 12.0},
+          "class_1": {"precision": 0.9333333333333333, "recall": 1.0, "f1-score": 0.9655172413793104, "support": 14.0},
+          "class_2": {"precision": 1.0, "recall": 0.9, "f1-score": 0.9473684210526315, "support": 10.0},
+          "accuracy": 0.9722222222222222,
+          "macro avg": {"precision": 0.9777777777777779, "recall": 0.9666666666666667, "f1-score": 0.9709618874773139, "support": 36.0},
+          "weighted avg": {"precision": 0.974074074074074, "recall": 0.9722222222222222, "f1-score": 0.9719701552732407, "support": 36.0}
+        },
+        "confusion_matrix": [[12, 0, 0], [0, 14, 0], [0, 1, 9]]
+      }
+    };
+
+    const pct = (v) => `${(v * 100).toFixed(2)}%`;
+    const num = (v) => new Intl.NumberFormat("ko-KR").format(v);
+    const cvMean = results.cross_validation.mean_accuracy;
+    const cvStd = results.cross_validation.std_accuracy;
+    const testAcc = results.test_evaluation.accuracy;
+    const gap = cvMean - testAcc;
+    const report = results.test_evaluation.classification_report;
+    const classRows = results.class_names.map((name) => ({ name, ...report[name] }));
+
+    document.getElementById("hero-summary").textContent =
+      `${results.dataset} 데이터셋 ${num(results.n_samples_total)}개 샘플을 대상으로 ` +
+      `${results.model_name} 파이프라인을 평가했습니다. 교차검증 평균 정확도는 ${pct(cvMean)}, ` +
+      `테스트 정확도는 ${pct(testAcc)}로 전반적으로 매우 안정적인 일반화 성능을 보였습니다.`;
+
+    document.getElementById("dataset-pill").textContent = `Dataset: ${results.dataset}`;
+    document.getElementById("model-pill").textContent = `Model: ${results.model_name}`;
+    document.getElementById("feature-pill").textContent = `Features: ${num(results.n_features)}`;
+    document.getElementById("cv-mean-stat").textContent = pct(cvMean);
+    document.getElementById("test-acc-stat").textContent = pct(testAcc);
+    document.getElementById("gap-stat").textContent = `${Math.abs(gap * 100).toFixed(2)}%p`;
+
+    document.getElementById("dataset-name").textContent = results.dataset;
+    document.getElementById("model-name").textContent = results.model_name;
+    document.getElementById("sample-count").textContent = `${num(results.n_samples_total)} samples`;
+    document.getElementById("feature-count").textContent = `${num(results.n_features)} features`;
+    document.getElementById("split-figure").textContent = `${num(results.train_size)} / ${num(results.test_size)}`;
+    document.getElementById("split-sub").textContent =
+      `Train ${((results.train_size / results.n_samples_total) * 100).toFixed(1)}%, ` +
+      `Test ${((results.test_size / results.n_samples_total) * 100).toFixed(1)}%로 분할되었습니다.`;
+    document.getElementById("cv-figure").textContent = `${pct(cvMean)} ± ${pct(cvStd)}`;
+    document.getElementById("cv-sub").textContent =
+      `${results.cross_validation.strategy} (${results.cross_validation.n_splits}-fold × ` +
+      `${results.cross_validation.n_repeats} repeats) 기준으로 표준편차가 낮아 반복 평가에서도 성능 변동이 크지 않습니다.`;
+    document.getElementById("test-figure").textContent = pct(testAcc);
+    document.getElementById("test-sub").textContent =
+      `교차검증 평균 대비 차이는 ${Math.abs(gap * 100).toFixed(2)}%p입니다. ` +
+      `${gap > 0 ? "테스트 성능이 소폭 낮지만" : "테스트 성능이 소폭 높으며"} 과적합 징후는 크지 않습니다.`;
+
+    const classPills = document.getElementById("class-pills");
+    results.class_names.forEach((name) => {
+      const el = document.createElement("div");
+      el.className = "pill";
+      el.textContent = name;
+      classPills.appendChild(el);
+    });
+
+    const reportBody = document.getElementById("report-body");
+    classRows.forEach((row) => {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${row.name}</td>
+        <td>${pct(row.precision)}</td>
+        <td>${pct(row.recall)}</td>
+        <td>${pct(row["f1-score"])}</td>
+        <td>${num(row.support)}</td>
+      `;
+      reportBody.appendChild(tr);
+    });
+
+    const makeBarChart = () => {
+      const width = 720;
+      const height = 340;
+      const margin = { top: 26, right: 24, bottom: 60, left: 56 };
+      const innerW = width - margin.left - margin.right;
+      const innerH = height - margin.top - margin.bottom;
+      const groupWidth = innerW / classRows.length;
+      const barWidth = 42;
+      const colors = ["#c65d3b", "#1f6f78", "#2e7d5b"];
+      const metrics = ["precision", "recall", "f1-score"];
+
+      let svg = `<svg viewBox="0 0 ${width} ${height}" aria-label="Class performance chart">`;
+      svg += `<rect x="0" y="0" width="${width}" height="${height}" rx="22" fill="transparent"></rect>`;
+
+      for (let i = 0; i <= 5; i++) {
+        const value = i * 0.2;
+        const y = margin.top + innerH - (value * innerH);
+        svg += `<line x1="${margin.left}" y1="${y}" x2="${width - margin.right}" y2="${y}" stroke="rgba(31,41,55,0.12)" />`;
+        svg += `<text x="${margin.left - 10}" y="${y + 5}" font-size="12" text-anchor="end" fill="#6b7280">${(value * 100).toFixed(0)}%</text>`;
+      }
+
+      classRows.forEach((row, groupIndex) => {
+        const gx = margin.left + groupIndex * groupWidth + (groupWidth - (metrics.length * barWidth + 18)) / 2;
+        metrics.forEach((metric, metricIndex) => {
+          const value = row[metric];
+          const barHeight = value * innerH;
+          const x = gx + metricIndex * (barWidth + 9);
+          const y = margin.top + innerH - barHeight;
+          svg += `<rect x="${x}" y="${y}" width="${barWidth}" height="${barHeight}" rx="10" fill="${colors[metricIndex]}" opacity="0.92"></rect>`;
+          svg += `<text x="${x + barWidth / 2}" y="${y - 8}" font-size="12" text-anchor="middle" fill="#374151">${(value * 100).toFixed(1)}</text>`;
+        });
+        svg += `<text x="${margin.left + groupIndex * groupWidth + groupWidth / 2}" y="${height - 22}" font-size="14" text-anchor="middle" fill="#374151" font-weight="700">${row.name}</text>`;
+      });
+
+      svg += `</svg>`;
+      document.getElementById("bar-chart").innerHTML = svg;
+    };
+
+    const makeMatrixChart = () => {
+      const matrix = results.test_evaluation.confusion_matrix;
+      const labels = results.class_names;
+      const size = 330;
+      const margin = 56;
+      const cell = (size - margin - 20) / matrix.length;
+      const maxVal = Math.max(...matrix.flat());
+      let svg = `<svg viewBox="0 0 ${size} ${size}" aria-label="Confusion matrix">`;
+      svg += `<text x="${size / 2}" y="22" text-anchor="middle" font-size="14" fill="#374151" font-weight="700">Predicted label</text>`;
+      svg += `<text x="18" y="${size / 2}" transform="rotate(-90 18 ${size / 2})" text-anchor="middle" font-size="14" fill="#374151" font-weight="700">True label</text>`;
+
+      matrix.forEach((row, r) => {
+        row.forEach((value, c) => {
+          const intensity = value / maxVal;
+          const fill = `rgba(31, 111, 120, ${0.12 + intensity * 0.78})`;
+          const x = margin + c * cell;
+          const y = 38 + r * cell;
+          svg += `<rect x="${x}" y="${y}" width="${cell - 6}" height="${cell - 6}" rx="14" fill="${fill}" stroke="rgba(31,41,55,0.08)"></rect>`;
+          svg += `<text x="${x + (cell - 6) / 2}" y="${y + (cell - 6) / 2 + 6}" text-anchor="middle" font-size="24" fill="${intensity > 0.55 ? "#ffffff" : "#1f2937"}" font-weight="800">${value}</text>`;
+        });
+      });
+
+      labels.forEach((label, i) => {
+        const pos = margin + i * cell + (cell - 6) / 2;
+        svg += `<text x="${pos}" y="${size - 10}" text-anchor="middle" font-size="12" fill="#6b7280">${label}</text>`;
+        svg += `<text x="42" y="${38 + i * cell + (cell - 6) / 2 + 4}" text-anchor="middle" font-size="12" fill="#6b7280">${label}</text>`;
+      });
+
+      svg += `</svg>`;
+      document.getElementById("matrix-chart").innerHTML = svg;
+    };
+
+    const insightItems = [
+      `교차검증 평균 정확도 ${pct(cvMean)}와 테스트 정확도 ${pct(testAcc)}의 차이가 ${Math.abs(gap * 100).toFixed(2)}%p에 그쳐, 현재 결과만 보면 과적합 가능성은 낮은 편입니다.`,
+      `반복 교차검증 표준편차가 ${pct(cvStd)}로 작아 데이터 분할이 바뀌어도 성능이 크게 흔들리지 않았습니다. 따라서 이 모델의 기본 성능에 대한 신뢰도는 비교적 높다고 볼 수 있습니다.`,
+      `테스트 confusion matrix에서는 class_2가 class_1로 1건 오분류되었습니다. 즉, 전체 정확도는 높지만 특정 클래스 경계에서는 추가 개선 여지가 남아 있습니다.`,
+      `개선 방향으로는 더 많은 데이터 확보, 규제 강도 튜닝, SVM·RandomForest·Gradient Boosting 같은 대안 모델 비교, 그리고 특징 선택 또는 비선형 특성 확장을 제안할 수 있습니다.`
+    ];
+
+    const insightList = document.getElementById("insight-list");
+    insightItems.forEach((text) => {
+      const p = document.createElement("p");
+      p.textContent = text;
+      insightList.appendChild(p);
+    });
+
+    makeBarChart();
+    makeMatrixChart();
+  </script>
+</body>
+</html>
